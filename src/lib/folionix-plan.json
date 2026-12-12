@@ -903,6 +903,20 @@
    "done": "you did every hands-on step on the kubeadm cluster and scored at least 66% on the timed set within two hours, with your times in docs/cka/notes.md."
   },
   {
+   "id": "F-52c",
+   "group": "g8",
+   "title": "Self-hosted runners with Actions Runner Controller (optional)",
+   "how": "install ARC on k3d with its official Helm charts and a runner scale set (0 to 3 ephemeral runner pods) attached to a private practice repo through a GitHub App; run part of pr.yml there and compare with GitHub-hosted runners.",
+   "done": "a job with runs-on: arc-k3d runs in a fresh pod that disappears afterwards, and the timings are compared with ubuntu-24.04."
+  },
+  {
+   "id": "F-52d",
+   "group": "g8",
+   "title": "A Jenkins release pipeline (optional)",
+   "how": "a Jenkinsfile.release that builds and pushes jenkins-<sha> images to GHCR, deploys to a staging namespace with Helm, waits for an input approval with a timeout outside any agent, then deploys to prod; parameters for the target and a rollback tag; plus Jenkins installed on a plain VM.",
+   "done": "a merge to main reaches staging, then prod after one approval, and a rollback run redeploys an older tag."
+  },
+  {
    "id": "F-53",
    "group": "g9",
    "title": "Build the cluster",
@@ -1607,6 +1621,20 @@
    "group": "g15",
    "title": "A bad image is stopped in staging",
    "how": "put CHAOS_ERROR_RATE=0.2 in the staging values and release, so the staging smoke check fails and nothing is promoted to the demo.",
+   "done": ""
+  },
+  {
+   "id": "P-103",
+   "group": "g15",
+   "title": "A job waits forever for a self-hosted runner",
+   "how": "ask for a runner label with no scale set, then set the scale set's maxRunners to 0.",
+   "done": ""
+  },
+  {
+   "id": "P-104",
+   "group": "g15",
+   "title": "A release waits on an approval nobody sees",
+   "how": "put the release's input step inside an agent with no timeout, so it holds a pod and blocks the next release.",
    "done": ""
   },
   {
