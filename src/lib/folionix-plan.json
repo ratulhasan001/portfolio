@@ -399,6 +399,13 @@
    "done": "a direct push to main is rejected and the hook blocks a commit containing a fake token."
   },
   {
+   "id": "F-09a",
+   "group": "g1",
+   "title": "A project board and issues",
+   "how": "a GitHub Projects board owned by the folionix org and linked to both repos, a Phase field, and an issue for each of the next tasks; PRs close their issue with Closes #N in the description.",
+   "done": "the board shows the next tasks as issues, and merging a PR with Closes #N moves its issue to Done."
+  },
+  {
    "id": "F-10",
    "group": "g1",
    "title": "Ops scripts (scripts/)",
@@ -941,8 +948,15 @@
    "id": "F-58",
    "group": "g9",
    "title": "The release flow",
-   "how": "at the end of release.yml, mint a token from the folionix-deployer GitHub App and open a PR in folionix/platform that changes image.tag in values-demo.yaml; auto-merge it after the checks; ArgoCD syncs.",
+   "how": "at the end of release.yml, mint a token from the folionix-deployer GitHub App and open a PR in folionix/platform that changes image.tag (in values-staging.yaml from F-58a on); auto-merge it after the checks; ArgoCD syncs.",
    "done": "one merge in app reaches the live demo with no manual step."
+  },
+  {
+   "id": "F-58a",
+   "group": "g9",
+   "title": "Promote through staging",
+   "how": "a folionix-staging namespace on the same cluster with its own Argo CD app, database and bucket; the app's deploy job now bumps values-staging.yaml, and a promote workflow waits for staging to sync and pass a smoke check, then, after your approval on the production environment, opens a PR that copies the same tag to values-demo.yaml.",
+   "done": "one app merge reaches staging by itself and the demo only after the staging check and one approval, with the same image digest in both."
   },
   {
    "id": "F-59",
@@ -990,8 +1004,15 @@
    "id": "F-65",
    "group": "g10",
    "title": "Alerts that matter",
-   "how": "high 5xx rate, p95 latency, crash looping, volumes > 80%, node disk and memory, a CronJob failed or late, the newest backup older than 26 h, the tunnel down; a Watchdog alert sent to healthchecks.io as a dead-man's switch (P-40); email or Telegram notifications; a runbook link on every alert.",
+   "how": "high 5xx rate, p95 latency, crash looping, volumes > 80%, node disk and memory, a CronJob failed or late, the newest backup older than 26 h, the tunnel down; a Watchdog alert sent to healthchecks.io as a dead-man's switch (P-40); warnings to a Slack channel, critical alerts to PagerDuty and Slack; a runbook link on every alert.",
    "done": "each alert has fired once in a drill."
+  },
+  {
+   "id": "F-65a",
+   "group": "g10",
+   "title": "Deploy notifications in Slack",
+   "how": "Argo CD Notifications, managed through Git with the webhook as a Sealed Secret, post deploys, sync failures and degraded health of the folionix app to #folionix-deploys.",
+   "done": "a sync failure and a successful deploy both show up in Slack within a minute."
   },
   {
    "id": "F-66",
@@ -1011,7 +1032,7 @@
    "id": "F-66b",
    "group": "g10",
    "title": "On-call and incident process",
-   "how": "severity levels (SEV1–3) with examples; critical alerts reach your phone (PagerDuty's free plan or ntfy); an incident template with roles (incident commander, communications, scribe, even when all three are you), status page updates and a timeline; a blameless postmortem; one week \"on call\" answering every alert and logging the time to acknowledge; one game day where a friend breaks something without telling you.",
+   "how": "severity levels (SEV1–3) with examples; critical alerts reach your phone (PagerDuty's free plan); an incident template with roles (incident commander, communications, scribe, even when all three are you), status page updates and a timeline; a blameless postmortem; one week \"on call\" answering every alert and logging the time to acknowledge; one game day where a friend breaks something without telling you.",
    "done": "docs/incidents/ holds a full incident record with acknowledgement time, timeline, status updates and the postmortem."
   },
   {
@@ -1253,6 +1274,13 @@
    "done": "a blue/green release is promoted with zero failed k6 requests, and a flag turns a feature off without a deploy."
   },
   {
+   "id": "F-79b",
+   "group": "g13",
+   "title": "Preview environments per pull request",
+   "how": "an Argo CD ApplicationSet with the Pull Request generator gives every app PR labelled preview its own namespace (folionix-pr-<n>) with a small copy of the stack, built from pr-<n> images by a label-gated workflow; quota per preview, at most two at once, and everything deleted when the PR closes.",
+   "done": "a labelled PR gets a working preview within minutes, and closing it removes the Application, namespace, PVCs and volumes."
+  },
+  {
    "id": "F-89a",
    "group": "g13",
    "title": "Disaster recovery across regions: backup and restore",
@@ -1328,6 +1356,13 @@
    "title": "Whiteboard from memory",
    "how": "the Folionix architecture; the CI/CD + GitOps flow; the path of one request (DNS → Cloudflare → tunnel → Traefik → Service → Pod → Postgres); the 3-tier AWS VPC; the EKS drill setup.",
    "done": "you can draw each one from memory in 5 minutes."
+  },
+  {
+   "id": "F-93a",
+   "group": "g14",
+   "title": "Threat model the platform",
+   "how": "docs/security/threat-model.md: a data-flow diagram of Folionix, its trust boundaries, a STRIDE table per boundary pointing to the task or drill that built each control, and the top 5 risks ranked by likelihood and impact.",
+   "done": "the threat model is merged and each top risk has an issue on the board."
   },
   {
    "id": "F-94",
@@ -1568,6 +1603,13 @@
    "done": ""
   },
   {
+   "id": "P-101",
+   "group": "g15",
+   "title": "A bad image is stopped in staging",
+   "how": "put CHAOS_ERROR_RATE=0.2 in the staging values and release, so the staging smoke check fails and nothing is promoted to the demo.",
+   "done": ""
+  },
+  {
    "id": "P-11",
    "group": "g16",
    "title": "CrashLoopBackOff from bad config",
@@ -1621,6 +1663,13 @@
    "group": "g16",
    "title": "Pods can't talk across nodes",
    "how": "drop WireGuard's UDP 51820 on node 3 with an iptables raw-table rule, then drop the unwrapped pod traffic (10.42.0.0/16) the same way.",
+   "done": ""
+  },
+  {
+   "id": "P-102",
+   "group": "g16",
+   "title": "Preview environments leak and fill the cluster",
+   "how": "set preserveResourcesOnDeletion: true and drop the finalizer in the preview ApplicationSet, then close two labelled PRs.",
    "done": ""
   },
   {

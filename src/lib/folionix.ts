@@ -94,7 +94,7 @@ const defaultPipelineStages = [
   { name: "SBOM", detail: "Syft", gate: "release" },
   { name: "Sign", detail: "cosign keyless (OIDC)", gate: "release" },
   { name: "Push", detail: "ghcr.io/folionix/*", gate: "release" },
-  { name: "Deploy PR", detail: "bump tag in folionix/platform", gate: "release" },
+  { name: "Promote", detail: "staging, smoke check, approval", gate: "release" },
   { name: "ArgoCD sync", detail: "GitOps rollout to the cluster", gate: "release" },
 ] as const;
 
