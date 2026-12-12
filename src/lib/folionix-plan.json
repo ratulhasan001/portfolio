@@ -345,7 +345,7 @@
   {
    "id": "F-02",
    "group": "g0",
-   "title": "Rebuild the Linux VM",
+   "title": "The Linux VM in VMware Fusion",
    "how": "free the Mac to ≥ 100 GB of disk; create a fresh Ubuntu 24.04 LTS ARM64 VM in Parallels (6 vCPU, 10–12 GB RAM, 80 GB disk); connect with VS Code Remote-SSH; delete the 23.04 VM once the new one works.",
    "done": "lsb_release -a shows 24.04 and you can SSH in with a key."
   },
@@ -401,7 +401,7 @@
   {
    "id": "F-10",
    "group": "g1",
-   "title": "Ops scripts (platform/scripts/)",
+   "title": "Ops scripts (scripts/)",
    "how": "healthcheck.sh calls every health endpoint, prints a table and exits non-zero on any failure; pg-backup.sh runs pg_dump -Fc to a timestamped file; pg-restore.sh restores into a scratch database and counts rows in the key tables; disk-cleanup.sh. All of them pass shellcheck.",
    "done": "a backup → restore round trip shows identical row counts."
   },
@@ -478,21 +478,21 @@
   {
    "id": "F-20",
    "group": "g3",
-   "title": "pr.yml (spec §D1)",
+   "title": "The PR workflow",
    "how": "on pull_request: lint (ruff, eslint) → unit tests with Postgres and Redis service containers → multi-arch build without pushing → Trivy (fail on critical) → gitleaks → the Playwright smoke test against Compose on the runner. Read-only permissions and no secrets; dependency and buildx caching; superseded runs cancelled.",
    "done": "a PR shows every check green in under ~15 minutes."
   },
   {
    "id": "F-21",
    "group": "g3",
-   "title": "release.yml",
+   "title": "Publish images on merge",
    "how": "on pushes to main and tags v*: build both platforms (tip: amd64 on ubuntu-24.04 and arm64 natively on the free ubuntu-24.04-arm runner, then merge the manifests) → Trivy → push to ghcr.io/folionix/* tagged with the short commit SHA (plus the version on tags). Never deploy latest.",
    "done": "merging to main produces images for both platforms in GHCR."
   },
   {
    "id": "F-22",
    "group": "g3",
-   "title": "Supply-chain hygiene",
+   "title": "Supply chain: pinned actions, Dependabot, weekly scan",
    "how": "pin third-party actions to a commit SHA; Dependabot or Renovate for pip, npm, Docker base images and GitHub Actions (weekly); a scheduled weekly Trivy scan of the deployed tags.",
    "done": "the first dependency PR arrives and passes CI."
   },
@@ -506,7 +506,7 @@
   {
    "id": "F-23a",
    "group": "g3",
-   "title": "Code, app and IaC scanning",
+   "title": "Security scanning in the pipeline",
    "how": "CodeQL (free on public repos) or Semgrep for Python and TypeScript; an OWASP ZAP baseline scan against the Compose stack in CI (report only at first, then fail on high findings); Checkov or trivy config on Dockerfiles and compose now, Terraform and Helm later; a SECURITY.md.",
    "done": "a PR that adds an SQL-injection pattern is blocked (P-80), and every run attaches the ZAP report."
   },
@@ -534,14 +534,14 @@
   {
    "id": "F-27",
    "group": "g4",
-   "title": "Object storage for the demo",
+   "title": "Object storage for the demo (R2)",
    "how": "one private Cloudflare R2 bucket for files and a second for backups; an R2 API token limited to those buckets; a CORS rule for the demo origin (PUT, GET and the headers the upload needs); S3_PUBLIC_ENDPOINT_URL set to the R2 endpoint.",
    "done": "an upload on the demo reaches done and its thumbnail loads."
   },
   {
    "id": "F-28",
    "group": "g4",
-   "title": "Secrets on the server",
+   "title": "Secrets on the server, then the first start",
    "how": "generate each secret with openssl rand -base64 32 into .env, owned by the deploy user with mode 600; keep a copy in your password manager; never put it in Git.",
    "done": "ls -l .env shows -rw-------."
   },
@@ -632,49 +632,49 @@
   {
    "id": "F-36d",
    "group": "g6",
-   "title": "Secrets, encryption and least privilege",
+   "title": "Security: KMS, secrets and IAM in depth",
    "how": "a customer-managed KMS key (read its key policy) used for S3 SSE-KMS, EBS and RDS; the database password in Secrets Manager with rotation on; non-secret settings in SSM Parameter Store; an instance role that can read only its own secret and bucket (no *); check it with the IAM policy simulator and IAM Access Analyzer; a permissions boundary on a test role.",
    "done": "no password appears in user-data, launch templates or env files, and any request outside the role's scope gets AccessDenied."
   },
   {
    "id": "F-36e",
    "group": "g6",
-   "title": "Event-driven and serverless",
+   "title": "Serverless and messaging",
    "how": "S3 upload → event notification (or EventBridge) → SQS queue with a dead-letter queue → a Lambda that reads the file's metadata and writes it to DynamoDB; an SNS topic that fans out to two SQS queues; an API Gateway HTTP API in front of a Lambda that reads from DynamoDB; Lambda logs and metrics in CloudWatch; a Step Functions state machine that chains two Lambdas with a retry.",
    "done": "an upload creates an item in DynamoDB, a bad file lands in the DLQ after 3 tries, and the API returns the item."
   },
   {
    "id": "F-36f",
    "group": "g6",
-   "title": "DNS, TLS and the edge",
+   "title": "DNS, HTTPS, CloudFront and WAF",
    "how": "delegate a subdomain (aws.folionix.dev) from Cloudflare to a Route 53 hosted zone with NS records; an ACM certificate validated by DNS; an HTTPS listener on the ALB with an HTTP → HTTPS redirect; CloudFront in front of the frontend in S3 (origin access control), with /api/* routed to the ALB; a Route 53 health check with a failover record, plus a weighted record (90/10); AWS WAF on CloudFront with the managed core rule set and a rate limit; know Global Accelerator, S3 Transfer Acceleration and Shield Advanced and when each is worth it.",
    "done": "https://aws.folionix.dev serves the app through CloudFront, the bucket is not public, and a k6 burst is blocked by the rate-limit rule."
   },
   {
    "id": "F-36g",
    "group": "g6",
-   "title": "Containers without Kubernetes (ECS on Fargate)",
+   "title": "Containers on ECR and ECS Fargate",
    "how": "push images to ECR (scan on push, a lifecycle policy); an ECS cluster with a Fargate service for core-api behind the ALB; the task role vs the execution role; secrets injected from Secrets Manager; logs to CloudWatch; service auto scaling; rolling deploys with the deployment circuit breaker.",
    "done": "a deploy with a broken image rolls back automatically, and you can explain when you would pick ECS over EKS."
   },
   {
    "id": "F-36h",
    "group": "g6",
-   "title": "Monitoring and audit on AWS",
+   "title": "Observability and governance on AWS",
    "how": "the CloudWatch agent sends app logs and memory metrics; Logs Insights queries for the top errors and p95 latency; a metric filter on ERROR → alarm → SNS email; a composite alarm; a CloudWatch dashboard; a CloudTrail trail to S3 and an Athena query that finds who deleted a resource; AWS Config with two managed rules (encrypted volumes, no public S3 buckets).",
    "done": "you can answer \"who changed this security group, and when?\" from CloudTrail in under 5 minutes."
   },
   {
    "id": "F-36i",
    "group": "g6",
-   "title": "Migrating to AWS",
+   "title": "Migrate the demo server's data to AWS",
    "how": "move the demo database from the VPS into RDS with AWS DMS (full load + ongoing replication, then a cutover) and the files into S3 with aws s3 sync (S3 Batch Operations by name); measure the downtime; know the 7 Rs of migration, Application Migration Service, DataSync, Storage Gateway, Transfer Family and the Snow family.",
    "done": "the app runs on RDS with the copied data, the write-up states the cutover downtime, and you can say which migration tool fits which case."
   },
   {
    "id": "F-36j",
    "group": "g6",
-   "title": "Users, logs and security services",
+   "title": "Security services and locked-down data",
    "how": "a Cognito user pool with the hosted UI protecting an admin path through the ALB's authenticate action; ALB and WAF logs streamed by Amazon Data Firehose to S3, catalogued by a Glue crawler and queried in Athena (top IPs, 5xx by path); Amazon Inspector scanning ECR images and EC2; Macie run once on the uploads bucket; S3 Object Lock and AWS Backup Vault Lock against ransomware; IAM Access Analyzer unused-access findings.",
    "done": "the admin path asks for a Cognito login, an Athena query lists the top 5xx paths, and Inspector findings match your Trivy results."
   },
@@ -688,7 +688,7 @@
   {
    "id": "F-38",
    "group": "g7",
-   "title": "Bootstrap (terraform/envs/bootstrap)",
+   "title": "Bootstrap: the state bucket and GitHub OIDC",
    "how": "the state bucket (versioning, encryption, public access blocked, prevent_destroy); every backend uses use_lockfile = true; the GitHub OIDC provider; a read-only plan role trusted for pull requests (repo:folionix/platform:pull_request) and an apply role trusted only for repo:folionix/platform:ref:refs/heads/main.",
    "done": "terraform plan runs in CI with no stored AWS keys."
   },
@@ -702,7 +702,7 @@
   {
    "id": "F-40",
    "group": "g7",
-   "title": "make cloud-up and make cloud-down",
+   "title": "One command up, one command down",
    "how": "cloud-down destroys the environment, then lists anything chargeable still tagged project=folionix (NAT gateways, load balancers, unattached EBS volumes, Elastic IPs, RDS instances and snapshots, EKS clusters) and exits non-zero if it finds any.",
    "done": "the spec §C4 completion test passes: up → tags visible → down → zero leftovers."
   },
@@ -716,7 +716,7 @@
   {
    "id": "F-42",
    "group": "g7",
-   "title": "The demo as code (terraform/envs/demo)",
+   "title": "The demo as code",
    "how": "bring what you can under Terraform with import blocks: Cloudflare DNS records and tunnel routes (Cloudflare provider) and, if the ovh provider can import your VPS, the server too; everything else goes into a bootstrap script in platform/scripts/.",
    "done": "plan shows no changes."
   },
@@ -777,6 +777,34 @@
    "done": "you can follow one slow request in X-Ray, the canary alarms when login breaks, and dev stops itself at night."
   },
   {
+   "id": "F-43h",
+   "group": "g7",
+   "title": "CodePipeline and CodeDeploy: blue/green with automatic rollback",
+   "how": "an ECS Fargate service in dev released blue/green: GitHub Actions uploads a release bundle over OIDC, CodePipeline picks it up, and CodeDeploy tests the new version on a second listener, shifts 10% of live traffic for 5 minutes, then the rest, and rolls back by itself when a CloudWatch alarm fires. A manual approval stage guards prod.",
+   "done": "a release started from GitHub with no AWS keys shows on the test listener first, then shifts 10% and 100% of live traffic, and the stack is destroyed with a clean leftover check."
+  },
+  {
+   "id": "F-43i",
+   "group": "g7",
+   "title": "Disaster recovery: a pilot light in a second region",
+   "how": "a pilot light in eu-west-1 keeps the data warm: a cross-region read replica of the database, replicated files, copied secrets and a Route 53 name that fails over by health check. One command promotes the database, starts the app and takes over the name, and drill X-2 measures RTO and RPO.",
+   "done": "the replica shows a small ReplicaLag, new files reach the DR bucket, the secrets are copied, the name resolves to the primary through Route 53, and drill X-2 completes a measured failover and failback."
+  },
+  {
+   "id": "F-43j",
+   "group": "g7",
+   "title": "Hybrid networking: Transit Gateway and a site-to-site VPN",
+   "how": "two VPCs in the dev account joined by a Transit Gateway whose route tables decide who may talk to whom, plus an IPsec site-to-site VPN with both tunnels up to a simulated office router running strongSwan; prove with ping and curl that the office reaches the app network but not shared services.",
+   "done": "both tunnels are UP, the office router reaches the app server and not the shared-services server, and after destroy the leftover check in the dev account is clean."
+  },
+  {
+   "id": "F-43k",
+   "group": "g7",
+   "title": "Organization-wide governance",
+   "how": "finish the F-43a landing zone by hand the way Control Tower would: a Security OU with log-archive and security accounts, the organization trail writing into log-archive, the security account as delegated administrator for GuardDuty, Security Hub, Config and Access Analyzer, a StackSet giving every account the Config baseline, an organization conformance pack with an aggregator, and a tag policy.",
+   "done": "the security account shows GuardDuty, Security Hub, the Config aggregator and the conformance pack for every member account, the StackSet is SUCCEEDED for every account in both regions, and the tag policy is attached to the root."
+  },
+  {
    "id": "F-44",
    "group": "g8",
    "title": "Local cluster",
@@ -793,7 +821,7 @@
   {
    "id": "F-46",
    "group": "g8",
-   "title": "Make the pods production-grade",
+   "title": "Production-grade pods",
    "how": "a startupProbe for Django's slow start, readinessProbe → /readyz, livenessProbe → /healthz only (never check the database in liveness, P-14); requests and limits from measured kubectl top values; a securityContext (runAsNonRoot, readOnlyRootFilesystem where possible, drop ALL capabilities, no privilege escalation); PodDisruptionBudgets and topology spread for core-api and frontend; the namespace label pod-security.kubernetes.io/enforce=restricted.",
    "done": "the restricted Pod Security level admits every pod."
   },
@@ -807,14 +835,14 @@
   {
    "id": "F-48",
    "group": "g8",
-   "title": "Drill S-9: NetworkPolicies",
+   "title": "NetworkPolicies",
    "how": "default-deny ingress and egress in folionix; allow DNS to kube-dns on UDP/TCP 53 first (P-16); then allow only the paths in your diagram; test each with kubectl exec … -- nc -zv <service> <port>.",
    "done": "ai-svc → Postgres is blocked and everything else works; recorded."
   },
   {
    "id": "F-48a",
    "group": "g8",
-   "title": "RBAC, quotas and Pod Security",
+   "title": "RBAC, quotas and limits",
    "how": "one ServiceAccount per workload, with automountServiceAccountToken: false where the API is not needed; a namespaced Role for a \"developer\" (read pods and logs, exec in folionix only) and a read-only role for CI checks; check them with kubectl auth can-i --list --as=…; a user with a client certificate (CKA style), and how OIDC users work on EKS and AKS; a ResourceQuota and a LimitRange on folionix; the Pod Security Admission label restricted on folionix.",
    "done": "the developer can read logs but cannot read Secrets or delete Deployments, and a pod without requests gets the LimitRange defaults."
   },
@@ -849,28 +877,42 @@
   {
    "id": "F-52",
    "group": "g8",
-   "title": "CKA side task",
+   "title": "CKA side task: a kubeadm cluster, an upgrade, an etcd restore",
    "how": "on a 3-VM kubeadm cluster (spec §C1), practise an etcd snapshot + restore and a minor-version upgrade.",
    "done": "both are in your notes with the exact commands."
   },
   {
+   "id": "F-52a",
+   "group": "g8",
+   "title": "Jenkins on Kubernetes",
+   "how": "after F-49, install Jenkins on k3d with its official Helm chart in a jenkins namespace, configured entirely as code with JCasC (no clicking in the UI) and only the plugins you pin in values.yaml. Builds run on Kubernetes pod agents (the kubernetes plugin), never on the controller. Rebuild the whole pr.yml pipeline from F-20 as a declarative Jenkinsfile in folionix/app: lint → unit tests with Postgres and Redis as sidecar containers in the agent pod → an image build with rootless BuildKit (no Docker socket) → Trivy → gitleaks; parallel stages, post { always { junit … } } for test reports, timeout and retry. Use a multibranch pipeline triggered by a GitHub App or webhook, so PRs report their status back to GitHub. Move the shared steps into a Jenkins shared library (a vars/ folder in its own repo, pinned to a tag). Store credentials in the Jenkins credentials store (or Kubernetes Secrets through the credentials provider), use them only inside withCredentials, and check they are masked in the logs. Lock it down: matrix-based authorization, no anonymous access, a backup of JENKINS_HOME, and one plugin upgrade done on purpose. Finish with docs/adr/ci-jenkins-vs-actions.md comparing the two on setup, cost, speed, security and upkeep.",
+   "done": "a PR in folionix/app gets a green Jenkins check next to the GitHub Actions one, deleting the Jenkins pod and letting Helm recreate it brings back the same configuration from JCasC, and you can explain controller vs agent, declarative vs scripted pipelines and why builds never run on the controller."
+  },
+  {
+   "id": "F-52b",
+   "group": "g8",
+   "title": "CKA practice (extra)",
+   "how": "practise every CKA domain by hand on the kubeadm cluster: imperative kubectl, static pods, a broken kubelet, NetworkPolicy with Calico, PV, PVC and StorageClass, taints, tolerations and affinity, and RBAC with a CSR-signed certificate; then a 2-hour timed set in the style of the exam simulator.",
+   "done": "you did every hands-on step on the kubeadm cluster and scored at least 66% on the timed set within two hours, with your times in docs/cka/notes.md."
+  },
+  {
    "id": "F-53",
    "group": "g9",
-   "title": "Build the cluster (§5)",
+   "title": "Build the cluster",
    "how": "order 3 new VPS-3 nodes in the same datacentre (Terraform or the console); keep the Compose server running. Harden each node as in F-24 and open the k3s ports only between the three nodes. Install k3s as an HA cluster with embedded etcd: --cluster-init on the first server and --server https://<node-1>:6443 on the other two, all with --flannel-backend=wireguard-native so pod traffic between nodes is encrypted; turn on etcd snapshots to R2.",
    "done": "kubectl get nodes shows 3 Ready control-plane nodes and an etcd snapshot exists in R2."
   },
   {
    "id": "F-54",
    "group": "g9",
-   "title": "ArgoCD",
+   "title": "Argo CD",
    "how": "install a minimal ArgoCD; change the admin password and store it; reach the UI only with kubectl port-forward or at argocd.<domain> behind Cloudflare Access (Zero Trust, free): never on the open internet without a login.",
    "done": "the UI asks for Cloudflare Access before the ArgoCD login."
   },
   {
    "id": "F-55",
    "group": "g9",
-   "title": "App-of-apps (platform/argocd/)",
+   "title": "App-of-apps",
    "how": "one root app that creates child apps: sealed-secrets, cloudflared (2 replicas), CloudNativePG and its cluster, kube-prometheus-stack, and folionix (values-demo.yaml); sync waves so operators and CRDs come first; automated sync with prune and selfHeal.",
    "done": "a resource you delete by hand is recreated from Git."
   },
@@ -1010,7 +1052,7 @@
   {
    "id": "F-69c",
    "group": "g11",
-   "title": "Compute and containers without AKS (optional, AWS first)",
+   "title": "Compute and containers without AKS (optional: AWS first)",
    "how": "a VM Scale Set with cloud-init running the Compose stack and autoscale rules; Azure Container Registry with image scanning; core-api on Azure Container Apps (revisions, traffic split, scale rules, secrets from Key Vault); know when App Service fits better.",
    "done": "a new Container Apps revision takes 10% of traffic and you can roll it back in one command."
   },
@@ -1024,7 +1066,7 @@
   {
    "id": "F-69e",
    "group": "g11",
-   "title": "Event-driven and serverless (optional, AWS first)",
+   "title": "Event-driven and serverless (optional: AWS first)",
    "how": "Blob upload → Event Grid → Service Bus queue with dead-lettering → an Azure Function that writes the file's metadata to Cosmos DB (serverless); compare with the AWS version (S3 → SQS → Lambda → DynamoDB).",
    "done": "an upload creates a Cosmos DB item and a bad file lands in the dead-letter queue."
   },
@@ -1038,21 +1080,28 @@
   {
    "id": "F-69g",
    "group": "g11",
-   "title": "AKS the way companies run it (optional, AWS first)",
+   "title": "AKS the way companies run it (optional: AWS first)",
    "how": "extend F-68: Entra ID integration with Azure RBAC for Kubernetes; Workload Identity so core-api reads Blob and Key Vault with no keys; the Key Vault Secrets Store CSI driver; ACR attached with AcrPull; Azure CNI Overlay; the cluster autoscaler and node pools (system, user, spot); the application routing add-on or Application Gateway for Containers; Container Insights; planned maintenance and upgrades.",
    "done": "the app runs on AKS with no static credentials anywhere, and an az aks upgrade of the node pool finishes with zero failed k6 requests."
   },
   {
    "id": "F-69h",
    "group": "g11",
-   "title": "Azure from CI and cost (optional, AWS first)",
+   "title": "Azure from CI and cost (optional: AWS first)",
    "how": "GitHub Actions with OIDC (federated credentials) runs terraform plan on PRs and deploys to Container Apps and AKS; Cost Management by tag, Azure Advisor, reservations vs savings plans vs spot; a script that lists untagged or idle Azure resources (unattached disks, unused public IPs, idle gateways).",
    "done": "merging to main updates the Azure environment with no stored secrets, and the cleanup script runs weekly."
   },
   {
+   "id": "F-69i",
+   "group": "g11",
+   "title": "Azure DevOps pipeline (extra: AZ-400)",
+   "how": "an Azure Pipelines YAML pipeline that plans a small Terraform stack on every PR, saves the plan as an artifact and applies exactly that plan after an approval on an environment, through a service connection with workload identity federation (no secret) and Terraform state in Azure Storage with Entra ID auth.",
+   "done": "a PR run plans without applying, and after the merge Apply waits for your approval and applies the saved plan through a secretless service connection limited to one resource group."
+  },
+  {
    "id": "F-70",
    "group": "g12",
-   "title": "Drill S-15 on EKS (P-43)",
+   "title": "Drill S-15 on EKS: rebuild from zero",
    "how": "an eks module with a managed node group of 2 ARM nodes; Terraform → bootstrap ArgoCD → restore the Sealed Secrets key → sync → smoke test; time it from zero; record; make cloud-down.",
    "done": "the app is green, the actual rebuild time is recorded (target < 30 minutes), and the leftover check found nothing."
   },
@@ -1066,35 +1115,35 @@
   {
    "id": "F-71",
    "group": "g12",
-   "title": "Drill S-24 (lite) (P-21)",
+   "title": "Drill S-24 (lite): prove the restore",
    "how": "restore the database and files into a restore-test namespace; check row counts, foreign keys and file sha256 against the File table; note the RTO and RPO.",
    "done": "the numbers are in the write-up."
   },
   {
    "id": "F-72",
    "group": "g12",
-   "title": "Drill S-5 (P-03)",
+   "title": "Drill S-5: a secret is committed",
    "how": "commit a fake secret → gitleaks blocks it → rotate the real secret with no downtime.",
    "done": "the write-up shows the rotation timeline."
   },
   {
    "id": "F-73",
    "group": "g12",
-   "title": "Rollback drill (P-05)",
+   "title": "Rollback drill: a bad release",
    "how": "release with CHAOS_ERROR_RATE=0.2 → the alert fires → revert the tag in Git → recovered.",
    "done": "the timeline and postmortem are written."
   },
   {
    "id": "F-74",
    "group": "g12",
-   "title": "Node drill on the live demo (P-18)",
+   "title": "Node drill on the live demo",
    "how": "kubectl drain one node under k6 load: the PDBs hold and CloudNativePG fails over if needed; kubectl uncordon; then a rolling k3s upgrade, one node at a time.",
    "done": "k6 shows no failed requests, or a measured blip you can explain."
   },
   {
    "id": "F-75",
    "group": "g12",
-   "title": "Cost page",
+   "title": "The cost page",
    "how": "docs/costs.md: the demo per month, each drill per hour, R2, the domain, and how to cut each one.",
    "done": "every number has a source."
   },
@@ -1108,7 +1157,7 @@
   {
    "id": "F-77",
    "group": "g12",
-   "title": "README and docs (spec Part E)",
+   "title": "README and docs",
    "how": "the pitch, live links, architecture and pipeline diagrams, a scenario table with links, costs, ADRs (why Compose first, why k3s HA on VPSes, why ArgoCD pull, why Sealed Secrets, why CloudNativePG, why R2, why S3-native locking) and a 3-minute demo video.",
    "done": "a stranger understands the project in 60 seconds from the top of the README."
   },
@@ -1122,77 +1171,77 @@
   {
    "id": "F-79",
    "group": "g13",
-   "title": "S-6: canary releases with Argo Rollouts and Prometheus analysis (automatic rollback)",
+   "title": "Canary releases with Argo Rollouts",
    "how": "",
    "done": ""
   },
   {
    "id": "F-80",
    "group": "g13",
-   "title": "S-7: KEDA, workers scale on queue length, core-api on requests per second",
+   "title": "KEDA: scale on the work waiting, not on CPU",
    "how": "",
    "done": ""
   },
   {
    "id": "F-81",
    "group": "g13",
-   "title": "S-8: OOMKilled → fix the limits; VPA in recommendation mode (P-12)",
+   "title": "Right-sizing: requests and limits from measurements",
    "how": "",
    "done": ""
   },
   {
    "id": "F-82",
    "group": "g13",
-   "title": "S-2: expand/contract migration across 3 releases under load (P-07)",
+   "title": "Drill S-2: change a column under load (expand/contract)",
    "how": "",
    "done": ""
   },
   {
    "id": "F-83",
    "group": "g13",
-   "title": "S-4: policy as code, Checkov / conftest block an insecure change",
+   "title": "Policy as code",
    "how": "",
    "done": ""
   },
   {
    "id": "F-84",
    "group": "g13",
-   "title": "S-11 dependency failures, S-12 poison message → DLQ → replay, S-13 lost search index → reindex, S-14 RDS Multi-AZ failover (P-23 to P-25)",
+   "title": "Failure drills: dependencies, poison messages, a lost index, a database failover",
    "how": "",
    "done": ""
   },
   {
    "id": "F-85",
    "group": "g13",
-   "title": "S-16: AWS → Azure failover with DNS health checks",
+   "title": "Failover from AWS to Azure",
    "how": "",
    "done": ""
   },
   {
    "id": "F-86",
    "group": "g13",
-   "title": "Loki + Tempo + OpenTelemetry Collector (or Grafana Cloud's free tier): S-10 with traces",
+   "title": "Logs and traces: Loki, Tempo and the OpenTelemetry Collector",
    "how": "",
    "done": ""
   },
   {
    "id": "F-87",
    "group": "g13",
-   "title": "S-17: SBOM (Syft) + cosign keyless signing in release.yml; Kyverno admits only signed images without critical CVEs",
+   "title": "Supply chain: SBOMs, signatures and admission",
    "how": "",
    "done": ""
   },
   {
    "id": "F-88",
    "group": "g13",
-   "title": "S-19 Falco alert on kubectl exec; S-18 Karpenter + spot on EKS; S-20 EKS upgrade (check removed APIs with pluto first, P-45); S-21 OpenCost; S-22 Backstage template",
+   "title": "Falco, OpenCost, a Backstage template, Karpenter with spot on EKS, and a safe EKS upgrade",
    "how": "",
    "done": ""
   },
   {
    "id": "F-89",
    "group": "g13",
-   "title": "S-23: multi-institution with an ApplicationSet, then your Go operator (an Institution resource that creates its namespace, database and bucket)",
+   "title": "S-23: many institutions, then your own operator",
    "how": "",
    "done": ""
   },
@@ -1206,7 +1255,7 @@
   {
    "id": "F-89a",
    "group": "g13",
-   "title": "Disaster recovery across regions",
+   "title": "Disaster recovery across regions: backup and restore",
    "how": "build two of the four strategies: backup and restore (AWS Backup copies and RDS snapshots copied to a second region, S3 cross-region replication) and pilot light (a small RDS cross-region replica, with the rest ready in Terraform); Route 53 failover between the regions; measure RTO and RPO; know when warm standby and active-active are worth their cost.",
    "done": "the app runs in the second region within your RTO target, and the write-up states the measured RPO."
   },
@@ -1234,7 +1283,7 @@
   {
    "id": "F-89e",
    "group": "g13",
-   "title": "Well-Architected review",
+   "title": "A Well-Architected review",
    "how": "run the AWS Well-Architected Tool on the Folionix AWS environment across all six pillars; record the high-risk items and fix the top three.",
    "done": "docs/well-architected.md lists the findings and what you changed."
   },
@@ -1249,7 +1298,7 @@
    "id": "F-89g",
    "group": "g13",
    "title": "Optional one-day labs",
-   "how": "(1) port pr.yml to Jenkins (a Jenkinsfile with a Kubernetes agent) or GitLab CI; (2) Linkerd with mTLS between services and a traffic split; (3) HashiCorp Vault or OpenBao issuing dynamic Postgres credentials, compared with External Secrets; (4) Gateway API: replace the Ingress with a Gateway and HTTPRoutes; (5) the AWS → Azure failover (S-16) once both clouds are done.",
+   "how": "(1) port pr.yml to GitLab CI (Jenkins is covered in F-52a); (2) Linkerd with mTLS between services and a traffic split; (3) HashiCorp Vault or OpenBao issuing dynamic Postgres credentials, compared with External Secrets; (4) Gateway API: replace the Ingress with a Gateway and HTTPRoutes; (5) the AWS → Azure failover (S-16) once both clouds are done.",
    "done": "each lab has a one-page write-up saying what you would choose in a real job and why."
   },
   {
@@ -1276,7 +1325,7 @@
   {
    "id": "F-93",
    "group": "g14",
-   "title": "Whiteboard from memory (5 minutes each)",
+   "title": "Whiteboard from memory",
    "how": "the Folionix architecture; the CI/CD + GitOps flow; the path of one request (DNS → Cloudflare → tunnel → Traefik → Service → Pod → Postgres); the 3-tier AWS VPC; the EKS drill setup.",
    "done": "you can draw each one from memory in 5 minutes."
   },
@@ -1417,7 +1466,7 @@
    "id": "P-01",
    "group": "g15",
    "title": "Wrong CPU architecture (\"exec format error\")",
-   "how": "build core-api for linux/arm64 only and run it on an x86 node (the demo VPS or x86 EKS nodes).",
+   "how": "build search-svc for amd64 only, remove the emulator, and run it on the ARM VM.",
    "done": ""
   },
   {
@@ -1430,22 +1479,15 @@
   {
    "id": "P-03",
    "group": "g15",
-   "title": "A secret is committed (S-5)",
-   "how": "commit a fake token (random characters in a real token format) and push with git commit --no-verify.",
-   "done": ""
-  },
-  {
-   "id": "P-04",
-   "group": "g15",
-   "title": "The deploy PR never appears",
-   "how": "remove contents: write from the folionix-deployer GitHub App, or rotate its private key without updating the CI secret.",
+   "title": "A secret bypasses the local hook",
+   "how": "commit a fake token with git commit --no-verify, skipping the local pre-commit hook, and open a PR so CI has to catch it.",
    "done": ""
   },
   {
    "id": "P-05",
    "group": "g15",
    "title": "A bad release: errors spike, roll back",
-   "how": "release a tag with CHAOS_ERROR_RATE=0.2.",
+   "how": "merge a PR that sets CHAOS_ERROR_RATE=0.2 on core-api in the demo values.",
    "done": ""
   },
   {
@@ -1472,29 +1514,71 @@
   {
    "id": "P-09",
    "group": "g15",
-   "title": "ArgoCD stays OutOfSync or fights another controller",
-   "how": "keep replicas: 2 in the Deployment while the HPA scales it, or kubectl edit a managed object.",
+   "title": "Argo CD fights another controller",
+   "how": "add an HPA by hand to cloudflared (at least 3 replicas) while Git keeps replicas: 2 and self-heal is on.",
    "done": ""
   },
   {
    "id": "P-10",
    "group": "g15",
    "title": "ImagePullBackOff",
-   "how": "set a tag that doesn't exist, or make a GHCR package private with no pull secret.",
+   "how": "set an image tag that doesn't exist on search-svc.",
+   "done": ""
+  },
+  {
+   "id": "P-99",
+   "group": "g15",
+   "title": "The release can't push its image",
+   "how": "remove the build job's permissions block from release.yml and push a v* tag.",
+   "done": ""
+  },
+  {
+   "id": "P-95",
+   "group": "g15",
+   "title": "A flaky test blocks merges",
+   "how": "add a test that depends on the order of a Python set, so it fails on some runs and passes on others.",
+   "done": ""
+  },
+  {
+   "id": "P-96",
+   "group": "g15",
+   "title": "A required check never reports",
+   "how": "add a paths filter to pr.yml, so the required pr-ok check never reports on a PR that changes nothing under services/.",
+   "done": ""
+  },
+  {
+   "id": "P-93",
+   "group": "g15",
+   "title": "A Jenkins build waits forever for an agent",
+   "how": "make the Jenkins agent pod request 64Gi of memory in a PR.",
+   "done": ""
+  },
+  {
+   "id": "P-94",
+   "group": "g15",
+   "title": "Jenkins won't start after a plugin change",
+   "how": "pin a Jenkins plugin version that doesn't exist and upgrade without --wait or --rollback-on-failure.",
+   "done": ""
+  },
+  {
+   "id": "P-100",
+   "group": "g15",
+   "title": "A release merges but never reaches the cluster",
+   "how": "pin search-svc in the demo values to a short-SHA tag that was never built, and merge it.",
    "done": ""
   },
   {
    "id": "P-11",
    "group": "g16",
    "title": "CrashLoopBackOff from bad config",
-   "how": "remove DATABASE_URL from the Secret, or set a wrong password.",
+   "how": "set DB_CONN_MAX_AGE=60s in the Secret, so Django can't parse it and core-api can't even load.",
    "done": ""
   },
   {
    "id": "P-12",
    "group": "g16",
    "title": "OOMKilled (S-8)",
-   "how": "turn on the memory-leak chaos switch, or set the worker's memory limit to 128Mi and upload a large PDF.",
+   "how": "turn on the memory-leak chaos switch (CHAOS_MEMORY_LEAK_MB_PER_MIN) on core-api.",
    "done": ""
   },
   {
@@ -1507,8 +1591,8 @@
   {
    "id": "P-14",
    "group": "g16",
-   "title": "A liveness probe causes a restart storm",
-   "how": "point liveness at /readyz (which checks the database) with a 1 s timeout, then run k6 with CHAOS_LATENCY_MS=1500.",
+   "title": "Liveness probe restart storm",
+   "how": "point core-api's liveness probe at /readyz, then scale the storage StatefulSet to 0 under k6 load.",
    "done": ""
   },
   {
@@ -1526,45 +1610,31 @@
    "done": ""
   },
   {
-   "id": "P-17",
-   "group": "g16",
-   "title": "Disk full / DiskPressure",
-   "how": "on k3d, fill the Postgres volume with fallocate, or fill the node's disk.",
-   "done": ""
-  },
-  {
    "id": "P-18",
    "group": "g16",
-   "title": "A node dies or is drained",
-   "how": "on k3d docker stop k3d-folionix-agent-1; on the demo, kubectl drain a node with --ignore-daemonsets --delete-emptydir-data under k6 load.",
-   "done": ""
-  },
-  {
-   "id": "P-19",
-   "group": "g16",
-   "title": "Slow at low CPU: throttling",
-   "how": "set core-api's CPU limit to 100m and run k6 browse.js.",
+   "title": "A node is drained under load",
+   "how": "drain the node running the Postgres primary on the live demo under 15 minutes of k6 traffic.",
    "done": ""
   },
   {
    "id": "P-20",
    "group": "g16",
    "title": "Pods can't talk across nodes",
-   "how": "leave 51820/udp closed between the nodes, or block the pod network (10.42.0.0/16) in ufw.",
+   "how": "drop WireGuard's UDP 51820 on node 3 with an iptables raw-table rule, then drop the unwrapped pod traffic (10.42.0.0/16) the same way.",
    "done": ""
   },
   {
    "id": "P-21",
    "group": "g17",
    "title": "The backup exists but the restore fails (S-24)",
-   "how": "in a test namespace, delete some submissions and their files, then restore from last night's backup.",
+   "how": "create a canary draft submission with a PDF on the demo, note the time, then delete it as a user would by mistake.",
    "done": ""
   },
   {
    "id": "P-22",
    "group": "g17",
    "title": "The database runs out of connections",
-   "how": "scale core-api to 8 replicas × 4 workers with persistent connections, lower Postgres max_connections and run k6.",
+   "how": "bypass the pooler, run core-api at 4 pods × 4 workers with persistent connections, cap the database role at 25 connections and run k6.",
    "done": ""
   },
   {
@@ -1592,7 +1662,7 @@
    "id": "P-26",
    "group": "g17",
    "title": "Terraform: stuck lock, drift, a hand-made resource (S-3)",
-   "how": "(a) kill terraform apply half-way; (b) change a security group in the console; (c) create an S3 bucket by hand.",
+   "how": "(a) kill terraform apply half-way; (b) break the state file; (c) change a security group in the console; (d) create an S3 bucket by hand.",
    "done": ""
   },
   {
@@ -1612,36 +1682,8 @@
   {
    "id": "P-29",
    "group": "g18",
-   "title": "502 Bad Gateway: the tunnel is up, the app is unreachable",
+   "title": "502 Bad Gateway: tunnel up, app unreachable",
    "how": "point the tunnel route at the wrong port, or scale the frontend to 0.",
-   "done": ""
-  },
-  {
-   "id": "P-30",
-   "group": "g18",
-   "title": "Uploads fail in the browser (CORS / presigned URL)",
-   "how": "delete the bucket's CORS rule, or set S3_PUBLIC_ENDPOINT_URL to an internal hostname.",
-   "done": ""
-  },
-  {
-   "id": "P-31",
-   "group": "g18",
-   "title": "A DNS record is deleted",
-   "how": "delete the demo record in Cloudflare.",
-   "done": ""
-  },
-  {
-   "id": "P-32",
-   "group": "g18",
-   "title": "An expired certificate (cloud drills with cert-manager)",
-   "how": "in a drill, use a broken ClusterIssuer.",
-   "done": ""
-  },
-  {
-   "id": "P-33",
-   "group": "g18",
-   "title": "A traffic spike or bot abuse",
-   "how": "a short k6 run with 200 virtual users against search on your own demo.",
    "done": ""
   },
   {
@@ -1659,10 +1701,10 @@
    "done": ""
   },
   {
-   "id": "P-37",
+   "id": "P-98",
    "group": "g19",
-   "title": "CI credentials are too powerful",
-   "how": "try terraform apply from a PR branch.",
+   "title": "CI can't assume its AWS role (OIDC)",
+   "how": "drop the id-token permission from the OIDC check workflow, then run the unchanged workflow from a branch.",
    "done": ""
   },
   {
@@ -1676,7 +1718,7 @@
    "id": "P-39",
    "group": "g20",
    "title": "The VPS provider has a problem",
-   "how": "pretend one node (or the whole provider) is gone.",
+   "how": "uninstall k3s from node 3 and rebuild it from nothing, then rehearse losing the whole provider on paper.",
    "done": ""
   },
   {
@@ -1697,7 +1739,7 @@
    "id": "P-42",
    "group": "g21",
    "title": "Prometheus runs out of memory (high cardinality)",
-   "how": "add a label with raw URL paths (IDs included) to a metric, then run k6 over many submissions.",
+   "how": "run a stand-in exporter that invents a new path label value on every scrape, like raw URLs with IDs in them.",
    "done": ""
   },
   {
@@ -1717,22 +1759,29 @@
   {
    "id": "P-45",
    "group": "g22",
-   "title": "An upgrade removes an API (S-20)",
+   "title": "An upgrade removes an API",
    "how": "keep a manifest on an API version that the new cluster version removed.",
    "done": ""
   },
   {
    "id": "P-46",
    "group": "g22",
-   "title": "A CronJob fails silently",
+   "title": "The nightly job fails silently",
    "how": "give the nightly reset a wrong snapshot path.",
+   "done": ""
+  },
+  {
+   "id": "P-36",
+   "group": "g22",
+   "title": "The Sealed Secrets key is lost",
+   "how": "uninstall Sealed Secrets, delete its key and reinstall it, then apply a SealedSecret sealed with the old key.",
    "done": ""
   },
   {
    "id": "P-47",
    "group": "g23",
    "title": "The ALB returns 502, 503 or 504",
-   "how": "(a) set the target group health check path to /nothing; (b) remove the ALB → EC2 rule from the instance security group; (c) set CHAOS_LATENCY_MS above the ALB idle timeout.",
+   "how": "(a) set the target group health check path to /assets/nothing; (b) stop the frontend container; (c) make every API request take 5 s (CHAOS_LATENCY_MS=5000) with a 2 s ALB idle timeout.",
    "done": ""
   },
   {
@@ -1745,15 +1794,15 @@
   {
    "id": "P-49",
    "group": "g23",
-   "title": "AccessDenied when the policy looks right",
-   "how": "add an explicit Deny to the bucket policy, or encrypt the bucket with a KMS key whose key policy does not allow the role.",
+   "title": "AccessDenied: who said no?",
+   "how": "delete the role's KMS policy and add an inline Deny on deletes whose s3:prefix condition looks narrow but matches every delete.",
    "done": ""
   },
   {
    "id": "P-50",
    "group": "g23",
    "title": "RDS connection failures and exhausted connections",
-   "how": "(a) remove the EC2 → RDS security group rule; (b) run k6 against workers with a pool that never closes connections.",
+   "how": "(a) remove the 5432 rule from the database security group; (b) open as many psql sessions as max_connections allows and hold them, like a leaking pool.",
    "done": ""
   },
   {
@@ -1761,27 +1810,6 @@
    "group": "g23",
    "title": "The Auto Scaling group keeps replacing instances",
    "how": "a launch template version with broken user-data (a wrong image tag).",
-   "done": ""
-  },
-  {
-   "id": "P-52",
-   "group": "g23",
-   "title": "Messages processed twice, or never",
-   "how": "set the SQS visibility timeout shorter than the Lambda run time; then upload a file the Lambda cannot parse.",
-   "done": ""
-  },
-  {
-   "id": "P-53",
-   "group": "g23",
-   "title": "CloudFront 403 and a certificate stuck in \"pending validation\"",
-   "how": "remove the origin access control statement from the bucket policy; request an ACM certificate without creating its DNS record, or in a region other than us-east-1.",
-   "done": ""
-  },
-  {
-   "id": "P-54",
-   "group": "g23",
-   "title": "EKS pods get no AWS credentials or no IP address",
-   "how": "(a) point the service account at a role whose trust policy names another namespace; (b) put the nodes in small /27 subnets and scale up.",
    "done": ""
   },
   {
@@ -1799,52 +1827,17 @@
    "done": ""
   },
   {
-   "id": "P-57",
-   "group": "g23",
-   "title": "An Availability Zone fails",
-   "how": "give one AZ's subnets a NACL that denies everything, and force an RDS Multi-AZ failover.",
-   "done": ""
-  },
-  {
-   "id": "P-57a",
-   "group": "g23",
-   "title": "An EC2 instance fails its status checks",
-   "how": "fill the root volume, or break /etc/fstab on a test instance and reboot.",
-   "done": ""
-  },
-  {
-   "id": "P-57b",
-   "group": "g23",
-   "title": "Lambda is throttled",
-   "how": "set reserved concurrency to 1 and upload 100 files at once.",
-   "done": ""
-  },
-  {
    "id": "P-57c",
    "group": "g23",
-   "title": "Route 53 failover does not fail over",
+   "title": "Failover doesn't fail over",
    "how": "point the health check at a path that always returns 200, then stop the primary app.",
-   "done": ""
-  },
-  {
-   "id": "P-57d",
-   "group": "g23",
-   "title": "EKS nodes never join the cluster",
-   "how": "create a node group with a role that is missing a policy, or in subnets with no route to the API endpoint.",
    "done": ""
   },
   {
    "id": "P-57e",
    "group": "g23",
-   "title": "Files deleted or encrypted (ransomware)",
+   "title": "Files deleted or encrypted",
    "how": "with versioning on, delete a folder of objects in the uploads bucket by script.",
-   "done": ""
-  },
-  {
-   "id": "P-57f",
-   "group": "g23",
-   "title": "A CloudFormation stack is stuck",
-   "how": "make an update fail in a way rollback cannot undo (delete a resource by hand first).",
    "done": ""
   },
   {
@@ -1852,6 +1845,34 @@
    "group": "g23",
    "title": "Spot capacity disappears",
    "how": "run the ASG on one Spot instance type in one AZ, then simulate an interruption with AWS FIS.",
+   "done": ""
+  },
+  {
+   "id": "X-1",
+   "group": "g23",
+   "title": "A bad release rolls itself back",
+   "how": "release a bad version through the blue/green pipeline (break=true) that passes its health checks but breaks every real page.",
+   "done": ""
+  },
+  {
+   "id": "X-2",
+   "group": "g23",
+   "title": "The primary region is down",
+   "how": "stop the app instance in eu-central-1 and treat the whole region as unreachable.",
+   "done": ""
+  },
+  {
+   "id": "X-3",
+   "group": "g23",
+   "title": "One VPN tunnel goes down",
+   "how": "drop the office router's traffic to and from the first VPN tunnel endpoint with iptables.",
+   "done": ""
+  },
+  {
+   "id": "X-4",
+   "group": "g23",
+   "title": "A new account arrives without the baseline",
+   "how": "move the dev account out of the Workloads OU to the organization root.",
    "done": ""
   },
   {
@@ -1879,7 +1900,7 @@
    "id": "P-61",
    "group": "g24",
    "title": "Docker fills the disk",
-   "how": "build many times without pruning; run one container without log rotation.",
+   "how": "run a container that logs non-stop without log rotation.",
    "done": ""
   },
   {
@@ -1914,7 +1935,7 @@
    "id": "P-66",
    "group": "g25",
    "title": "A systemd service will not start",
-   "how": "put a typo in a unit, or make its env file unreadable.",
+   "how": "put a typo in a unit's ExecStart, or point it at an env file that doesn't exist.",
    "done": ""
   },
   {
@@ -1948,15 +1969,15 @@
   {
    "id": "P-71",
    "group": "g26",
-   "title": "Forbidden (RBAC)",
+   "title": "Forbidden: the CI identity can't deploy",
    "how": "give the CI ServiceAccount only the view role and let it try to deploy.",
    "done": ""
   },
   {
    "id": "P-72",
    "group": "g26",
-   "title": "A quota blocks a deploy",
-   "how": "a ResourceQuota of 2 CPUs on the namespace, then scale up.",
+   "title": "The quota blocks a deploy",
+   "how": "lower the namespace quota to 1 CPU of requests, then scale core-api to 6 replicas.",
    "done": ""
   },
   {
@@ -2011,8 +2032,15 @@
   {
    "id": "P-80",
    "group": "g29",
-   "title": "A scanner blocks the PR",
+   "title": "CodeQL catches SQL built from user input",
    "how": "add an endpoint that builds SQL with string formatting.",
+   "done": ""
+  },
+  {
+   "id": "P-97",
+   "group": "g29",
+   "title": "Script injection through a PR title",
+   "how": "add a workflow step that puts the PR title straight into a run script, then open a PR whose title runs whoami.",
    "done": ""
   },
   {
@@ -2033,42 +2061,56 @@
    "id": "P-83",
    "group": "g30",
    "title": "Key Vault access denied",
-   "how": "remove the managed identity's Key Vault Secrets User role, or turn the vault firewall on.",
+   "how": "remove the app identity's Key Vault Secrets User role assignment.",
    "done": ""
   },
   {
    "id": "P-84",
    "group": "g30",
-   "title": "AKS cannot pull from ACR (optional)",
-   "how": "detach ACR, or remove the kubelet identity's AcrPull role.",
+   "title": "AKS cannot pull from ACR (optional: AWS first)",
+   "how": "remove the kubelet identity's AcrPull role, then force a fresh pull with imagePullPolicy: Always.",
    "done": ""
   },
   {
    "id": "P-85",
    "group": "g30",
-   "title": "A private endpoint resolves to a public IP (optional)",
+   "title": "A private endpoint resolves to a public IP (optional: AWS first)",
    "how": "delete the private DNS zone link to the VNet.",
    "done": ""
   },
   {
    "id": "P-86",
    "group": "g30",
-   "title": "Application Gateway returns 502 (optional)",
-   "how": "break the backend health probe path or the backend port.",
+   "title": "Application Gateway returns 502 (optional: AWS first)",
+   "how": "point the Application Gateway health probe at a path that no longer exists.",
    "done": ""
   },
   {
    "id": "P-87",
    "group": "g30",
-   "title": "Azure Policy denies a deployment (optional)",
+   "title": "Azure Policy denies a deployment (optional: AWS first)",
    "how": "apply a resource without the required tags.",
    "done": ""
   },
   {
    "id": "P-88",
    "group": "g30",
-   "title": "An Azure surprise bill (optional)",
+   "title": "An Azure surprise bill (optional: AWS first)",
    "how": "leave Application Gateway, a public IP and a VM disk running overnight.",
+   "done": ""
+  },
+  {
+   "id": "A-1",
+   "group": "g30",
+   "title": "kubectl is locked out by the API allow list",
+   "how": "replace your IP on the AKS API server allow list with another address.",
+   "done": ""
+  },
+  {
+   "id": "A-2",
+   "group": "g30",
+   "title": "Something made by hand survives the destroy",
+   "how": "create a resource group and a public IP by hand, then run make az-down.",
    "done": ""
   },
   {
@@ -2096,7 +2138,7 @@
    "id": "P-92",
    "group": "g31",
    "title": "Nginx returns 413, 502 or 504",
-   "how": "upload a large PDF with the default body size; stop the upstream; make the upstream slower than the proxy timeout.",
+   "how": "upload a 2 MB PDF past the body size limit, request a page slower than the proxy timeout, and point the upstream at a port where nothing listens.",
    "done": ""
   }
  ]

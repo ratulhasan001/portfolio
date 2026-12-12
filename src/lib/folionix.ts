@@ -73,7 +73,7 @@ const defaultServices = [
   },
 ];
 
-const defaultBacking = ["PostgreSQL 17", "Redis 7.4", "S3 / R2 storage", "Mailpit"];
+const defaultBacking = ["PostgreSQL 17", "Redis 8.2", "S3 / R2 storage", "Mailpit"];
 
 /** One submission's path through the system, used for the flow strip. */
 const defaultRequestFlow = [
@@ -89,8 +89,8 @@ const defaultRequestFlow = [
 const defaultPipelineStages = [
   { name: "Lint & unit tests", detail: "ruff, eslint, pytest, vitest", gate: "pr" },
   { name: "Build images", detail: "multi-arch, multi-stage", gate: "pr" },
-  { name: "Trivy scan", detail: "fail on critical CVEs", gate: "pr" },
-  { name: "Playwright smoke", detail: "ephemeral environment", gate: "pr" },
+  { name: "Security scans", detail: "Trivy, gitleaks, CodeQL", gate: "pr" },
+  { name: "Playwright smoke", detail: "the whole stack in Compose", gate: "pr" },
   { name: "SBOM", detail: "Syft", gate: "release" },
   { name: "Sign", detail: "cosign keyless (OIDC)", gate: "release" },
   { name: "Push", detail: "ghcr.io/folionix/*", gate: "release" },
