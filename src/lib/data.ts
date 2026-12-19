@@ -386,6 +386,24 @@ const defaultPublications: Publication[] = [
   },
   {
     title:
+      "EG-ADP: An Entropy-Guided Adaptive Dynamic Programming Framework for Secure Data Fragmentation and Multi-Encrypted Storage",
+    authors: [
+      "Md. Ahnaf Muhaimin",
+      "Ratul Hasan",
+      "Shirin Sultana Rakhi",
+      "Md. Masud Rana",
+      "Rakhi Rani Paul",
+      "Subrata Kumer Paul",
+    ],
+    venue:
+      "29th International Conference on Computer and Information Technology (ICCIT 2026), IEEE Bangladesh Section, Cox's Bazar, Bangladesh",
+    date: "Presented Dec 2026",
+    status: "presented",
+    type: "conference",
+    digitalLibrary: "IEEE Xplore Digital Library",
+  },
+  {
+    title:
       "SplitSafe Ultra: A Moving-Target Defense Framework for Entropy-Aware Encrypted File Persistence on IPFS",
     authors: [
       "Md. Ahnaf Muhaimin",
